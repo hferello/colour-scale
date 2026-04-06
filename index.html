@@ -1,155 +1,196 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Colour Scale Generator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="colour-scale-generator.css">
-</head>
-<body>
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Colour Scale Generator</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+         href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap"
+         rel="stylesheet"
+      />
+      <link rel="stylesheet" href="colour-scale-generator.css" />
+   </head>
+   <body>
+      <header>
+         <h1>Colour Scale Generator</h1>
+         <span class="sub">mathematical foundations · HSB space</span>
+         <button
+            class="theme-toggle"
+            id="themeToggle"
+            aria-label="Toggle light/dark mode"
+            title="Toggle light/dark mode"
+         >
+            <!-- icon is injected by JS -->
+         </button>
+      </header>
 
-<header>
-  <h1>Colour Scale Generator</h1>
-  <span class="sub">mathematical foundations · HSB space</span>
-  <button class="theme-toggle" id="themeToggle" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
-    <!-- icon is injected by JS -->
-  </button>
-</header>
+      <aside>
+         <div class="aside-scroll">
+            <div class="field-group">
+               <div class="section-label">Base colour</div>
+               <div class="color-input-wrap">
+                  <input type="color" id="colorPicker" value="#ff0000" />
+                  <input type="text" id="colorHex" value="#FF0000" placeholder="#FF0000" maxlength="7" />
+               </div>
+            </div>
 
-<aside>
-  <div class="field-group">
-    <div class="section-label">Base colour</div>
-    <div class="color-input-wrap">
-      <input type="color" id="colorPicker" value="#ff0000">
-      <input type="text" id="colorHex" value="#FF0000" placeholder="#FF0000" maxlength="7">
-    </div>
-  </div>
+            <div class="field-group">
+               <div class="section-label">HSB channels</div>
+               <div class="channel-grid">
+                  <div class="channel-item">
+                     <label>H°</label>
+                     <input type="number" id="baseH" min="0" max="360" value="0" />
+                  </div>
+                  <div class="channel-item">
+                     <label>S%</label>
+                     <input type="number" id="baseS" min="0" max="100" value="100" />
+                  </div>
+                  <div class="channel-item">
+                     <label>B%</label>
+                     <input type="number" id="baseB" min="0" max="100" value="100" />
+                  </div>
+               </div>
+            </div>
 
-  <div class="field-group">
-    <div class="section-label">HSB channels</div>
-    <div class="channel-grid">
-      <div class="channel-item">
-        <label>H°</label>
-        <input type="number" id="baseH" min="0" max="360" value="0">
-      </div>
-      <div class="channel-item">
-        <label>S%</label>
-        <input type="number" id="baseS" min="0" max="100" value="100">
-      </div>
-      <div class="channel-item">
-        <label>B%</label>
-        <input type="number" id="baseB" min="0" max="100" value="100">
-      </div>
-    </div>
-  </div>
+            <div class="divider"></div>
 
-  <div class="divider"></div>
+            <div class="field-group">
+               <div class="section-label">Formula — per channel</div>
+               <div style="display: flex; flex-direction: column; gap: 8px">
+                  <div class="channel-item" style="gap: 6px">
+                     <div class="label-row">
+                        <label style="margin-bottom: 0">H formula</label>
+                        <span class="label-hint">n = step index</span>
+                     </div>
+                     <input type="text" id="formulaH" value="H" placeholder="H · e.g. H, H + n * 30" />
+                  </div>
+                  <div class="channel-item" style="gap: 6px">
+                     <div class="label-row">
+                        <label style="margin-bottom: 0">S formula</label>
+                     </div>
+                     <input
+                        type="text"
+                        id="formulaS"
+                        value="100 / Math.pow(1.618, n)"
+                        placeholder="S · e.g. S / 1.618^n"
+                     />
+                  </div>
+                  <div class="channel-item" style="gap: 6px">
+                     <div class="label-row">
+                        <label style="margin-bottom: 0">B formula</label>
+                     </div>
+                     <input type="text" id="formulaB" value="B" placeholder="B · e.g. B, 100 / 1.618^n" />
+                  </div>
+               </div>
+               <div class="error-msg" id="errorMsg"></div>
+            </div>
 
-  <div class="field-group">
-    <div class="section-label">Formula — per channel</div>
-    <div style="display: flex; flex-direction: column; gap: 8px;">
-      <div class="channel-item" style="gap: 6px;">
-        <div class="label-row">
-          <label style="margin-bottom:0;">H formula</label>
-          <span class="label-hint">n = step index</span>
-        </div>
-        <input type="text" id="formulaH" value="H" placeholder="H · e.g. H, H + n * 30">
-      </div>
-      <div class="channel-item" style="gap: 6px;">
-        <div class="label-row">
-          <label style="margin-bottom:0;">S formula</label>
-        </div>
-        <input type="text" id="formulaS" value="100 / Math.pow(1.618, n)" placeholder="S · e.g. S / 1.618^n">
-      </div>
-      <div class="channel-item" style="gap: 6px;">
-        <div class="label-row">
-          <label style="margin-bottom:0;">B formula</label>
-        </div>
-        <input type="text" id="formulaB" value="B" placeholder="B · e.g. B, 100 / 1.618^n">
-      </div>
-    </div>
-    <div class="error-msg" id="errorMsg"></div>
-  </div>
+            <div class="field-group">
+               <div class="section-label">Variables available</div>
+               <div
+                  style="
+                     font-size: 17px;
+                     font-family: var(--font-mono);
+                     color: var(--text-tertiary);
+                     line-height: 2;
+                     background: var(--bg-input);
+                     padding: 10px 12px;
+                     border-radius: var(--radius);
+                     border: 1px solid var(--border);
+                  "
+               >
+                  <span style="color: var(--accent)">H</span> base hue &nbsp;·&nbsp;
+                  <span style="color: var(--accent)">S</span> base sat &nbsp;·&nbsp;
+                  <span style="color: var(--accent)">B</span> base bri<br />
+                  <span style="color: var(--accent)">n</span> step (0…steps-1)<br />
+                  <span style="color: var(--accent)">phi</span> φ 1.618 &nbsp;·&nbsp;
+                  <span style="color: var(--accent)">Math.*</span> JS Math
+               </div>
+            </div>
 
-  <div class="field-group">
-    <div class="section-label">Variables available</div>
-    <div style="font-size: 17px; font-family: var(--font-mono); color: var(--text-tertiary); line-height: 2; background: var(--bg-input); padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border);">
-      <span style="color: var(--accent);">H</span> base hue &nbsp;·&nbsp;
-      <span style="color: var(--accent);">S</span> base sat &nbsp;·&nbsp;
-      <span style="color: var(--accent);">B</span> base bri<br>
-      <span style="color: var(--accent);">n</span> step (0…steps-1)<br>
-      <span style="color: var(--accent);">phi</span> φ 1.618 &nbsp;·&nbsp;
-      <span style="color: var(--accent);">Math.*</span> JS Math
-    </div>
-  </div>
+            <div class="field-group">
+               <div class="section-label">Presets</div>
+               <div class="formula-examples">
+                  <div class="example-pill" data-h="H" data-s="100 / Math.pow(phi, n)" data-b="B">
+                     <span>S ÷ φⁿ · tints</span>
+                     <span class="pill-name">golden sat</span>
+                  </div>
+                  <div class="example-pill" data-h="H" data-s="S" data-b="100 / Math.pow(phi, n)">
+                     <span>B ÷ φⁿ · darks</span>
+                     <span class="pill-name">golden bri</span>
+                  </div>
+                  <div class="example-pill" data-h="H" data-s="100 / Math.pow(phi, n)" data-b="100 / Math.pow(phi, n)">
+                     <span>S & B ÷ φⁿ</span>
+                     <span class="pill-name">golden both</span>
+                  </div>
+                  <div class="example-pill" data-h="H" data-s="S - (S / steps) * n" data-b="B">
+                     <span>S linear fade</span>
+                     <span class="pill-name">linear sat</span>
+                  </div>
+                  <div class="example-pill" data-h="(H + n * 30) % 360" data-s="S" data-b="B">
+                     <span>H + n×30° · analogous</span>
+                     <span class="pill-name">hue shift</span>
+                  </div>
+                  <div class="example-pill" data-h="(H + n * (360 / steps)) % 360" data-s="S" data-b="B">
+                     <span>H evenly spaced</span>
+                     <span class="pill-name">full wheel</span>
+                  </div>
+                  <div class="example-pill" data-h="H" data-s="S * Math.pow(0.5, n)" data-b="B">
+                     <span>S × 0.5ⁿ · halving</span>
+                     <span class="pill-name">half steps</span>
+                  </div>
+                  <div class="example-pill" data-h="H" data-s="S" data-b="B * (1 - n / steps)">
+                     <span>B linear darken</span>
+                     <span class="pill-name">linear dark</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+         <!-- /.aside-scroll -->
 
-  <div class="field-group">
-    <div class="section-label">Presets</div>
-    <div class="formula-examples">
-      <div class="example-pill" data-h="H" data-s="100 / Math.pow(phi, n)" data-b="B">
-        <span>S ÷ φⁿ · tints</span>
-        <span class="pill-name">golden sat</span>
-      </div>
-      <div class="example-pill" data-h="H" data-s="S" data-b="100 / Math.pow(phi, n)">
-        <span>B ÷ φⁿ · darks</span>
-        <span class="pill-name">golden bri</span>
-      </div>
-      <div class="example-pill" data-h="H" data-s="100 / Math.pow(phi, n)" data-b="100 / Math.pow(phi, n)">
-        <span>S & B ÷ φⁿ</span>
-        <span class="pill-name">golden both</span>
-      </div>
-      <div class="example-pill" data-h="H" data-s="S - (S / steps) * n" data-b="B">
-        <span>S linear fade</span>
-        <span class="pill-name">linear sat</span>
-      </div>
-      <div class="example-pill" data-h="(H + n * 30) % 360" data-s="S" data-b="B">
-        <span>H + n×30° · analogous</span>
-        <span class="pill-name">hue shift</span>
-      </div>
-      <div class="example-pill" data-h="(H + n * (360 / steps)) % 360" data-s="S" data-b="B">
-        <span>H evenly spaced</span>
-        <span class="pill-name">full wheel</span>
-      </div>
-      <div class="example-pill" data-h="H" data-s="S * Math.pow(0.5, n)" data-b="B">
-        <span>S × 0.5ⁿ · halving</span>
-        <span class="pill-name">half steps</span>
-      </div>
-      <div class="example-pill" data-h="H" data-s="S" data-b="B * (1 - n / steps)">
-        <span>B linear darken</span>
-        <span class="pill-name">linear dark</span>
-      </div>
-    </div>
-  </div>
+         <div class="aside-sticky">
+            <div class="field-group">
+               <div class="label-row">
+                  <label>Steps</label>
+                  <span class="label-hint" id="stepsHint">9 swatches</span>
+               </div>
+               <div class="step-count-row">
+                  <input
+                     type="range"
+                     id="stepsRange"
+                     min="3"
+                     max="20"
+                     value="9"
+                     style="flex: 1; accent-color: var(--accent)"
+                  />
+                  <input
+                     type="number"
+                     id="stepsNum"
+                     min="3"
+                     max="20"
+                     value="9"
+                     style="width: 60px; text-align: center"
+                  />
+               </div>
+            </div>
 
-  <div class="divider"></div>
+            <button class="generate-btn" id="generateBtn">Generate scale</button>
+         </div>
+         <!-- /.aside-sticky -->
+      </aside>
 
-  <div class="field-group">
-    <div class="label-row">
-      <label>Steps</label>
-      <span class="label-hint" id="stepsHint">9 swatches</span>
-    </div>
-    <div class="step-count-row">
-      <input type="range" id="stepsRange" min="3" max="20" value="9" style="flex:1; accent-color: var(--accent);">
-      <input type="number" id="stepsNum" min="3" max="20" value="9" style="width:60px; text-align:center;">
-    </div>
-  </div>
+      <main id="mainOutput">
+         <div class="empty-state" id="emptyState">
+            <div class="big-symbol">◈</div>
+            <div>Configure your formula and generate a scale</div>
+            <div style="font-size: 17px; margin-top: 4px; color: var(--text-tertiary)">Try a preset to get started</div>
+         </div>
+      </main>
 
-  <button class="generate-btn" id="generateBtn">Generate scale</button>
-</aside>
+      <div class="toast" id="toast"></div>
 
-<main id="mainOutput">
-  <div class="empty-state" id="emptyState">
-    <div class="big-symbol">◈</div>
-    <div>Configure your formula and generate a scale</div>
-    <div style="font-size: 17px; margin-top: 4px; color: var(--text-tertiary);">Try a preset to get started</div>
-  </div>
-</main>
-
-<div class="toast" id="toast"></div>
-
-<script src="colour-scale-generator.js"></script>
-</body>
+      <script src="colour-scale-generator.js"></script>
+   </body>
 </html>

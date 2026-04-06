@@ -1,7 +1,10 @@
 // Colour Scale Generator — HSB math, scale rendering, theme toggle
 const phi = 1.618;
 let currentSwatches = [];
-let currentView = 'strip';
+let currentView = 'grid';
+let contrastBg = '#ffffff';      // background used for WCAG contrast checks
+let contrastBgMode = 'white';    // 'white' | 'black' | 'custom'
+let lastRenderArgs = null;       // cached so bg changes can re-render without re-evaluating
 
 function hexToHsb(hex) {
   hex = hex.replace('#','');
@@ -31,6 +34,81 @@ function hsbToHex(h, s, bv) {
 }
 
 function hsbToHexRaw(h, s, b) { return hsbToHex(h, s, b); }
+
+// ── WCAG 2.1 contrast utilities ───────────────────────────────────────────────
+// Relative luminance per WCAG 2.1 (uses 0.03928 to match the spec exactly)
+function hexToLuminance(hex) {
+  hex = hex.replace('#', '');
+  const r = parseInt(hex.slice(0, 2), 16) / 255;
+  const g = parseInt(hex.slice(2, 4), 16) / 255;
+  const b = parseInt(hex.slice(4, 6), 16) / 255;
+  const lin = c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(hex1, hex2) {
+  const l1 = hexToLuminance(hex1);
+  const l2 = hexToLuminance(hex2);
+  const lighter = Math.max(l1, l2);
+  const darker  = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+// Returns pass/fail for each WCAG level against the chosen contrast background.
+// Gr AA  ≥ 3:1   — SC 1.4.11 non-text contrast (Level AA)
+// Gr AAA ≥ 4.5:1 — enhanced graphics / large text
+// Tx AA  ≥ 4.5:1 — SC 1.4.3 normal text (Level AA)
+// Tx AAA ≥ 7:1   — SC 1.4.6 normal text (Level AAA)
+function wcagData(hex) {
+  const r = contrastRatio(hex, contrastBg);
+  return { ratio: r, grAA: r >= 3, grAAA: r >= 4.5, txAA: r >= 4.5, txAAA: r >= 7 };
+}
+
+// Inline style for the small background swatch dot — adds a subtle outline on light colours
+// so it stays visible against a light card background
+function bgDotStyle() {
+  return `background:${contrastBg}${hexToLuminance(contrastBg) > 0.7 ? ';outline:1px solid rgba(128,128,128,0.22);outline-offset:-1px' : ''}`;
+}
+
+// Icons for badge prefixes (Tabler outline icons, sized for inline badge use)
+const WCAG_GR_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 6.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0"/><path d="M2.5 21h8l-4 -7l-4 7"/><path d="M14 3l7 7"/><path d="M14 10l7 -7"/><path d="M14 14h7v7h-7l0 -7"/></svg>`;
+const WCAG_TX_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -12"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h10"/></svg>`;
+
+// Full badge row for grid cards (4 badges, pass = green, fail = muted)
+function wcagBadgeRowHtml(data) {
+  const b = (label, pass) => `<span class="wcag-badge ${pass ? 'pass' : 'fail'}">${label}</span>`;
+  return (
+    b(`${WCAG_GR_ICON}AA`,  data.grAA)  +
+    b(`${WCAG_GR_ICON}AAA`, data.grAAA) +
+    b(`${WCAG_TX_ICON}AA`,  data.txAA)  +
+    b(`${WCAG_TX_ICON}AAA`, data.txAAA)
+  );
+}
+
+// Full WCAG section embedded in grid cards (against the chosen contrast background)
+function wcagSectionHtml(hex) {
+  const d = wcagData(hex);
+  return `<div class="wcag-section">
+    <div class="wcag-row">
+      <span class="wcag-bg-dot-swatch" style="${bgDotStyle()}"></span>
+      <span class="wcag-ratio">${d.ratio.toFixed(2)}:1</span>
+      <span class="wcag-badges">${wcagBadgeRowHtml(d)}</span>
+    </div>
+  </div>`;
+}
+
+// Compact WCAG cell for list rows (against the chosen contrast background)
+function wcagListCellHtml(hex) {
+  const d = wcagData(hex);
+  const topLevel = d.txAAA ? `${WCAG_TX_ICON}AAA` : d.txAA ? `${WCAG_TX_ICON}AA` : d.grAA ? `${WCAG_GR_ICON}AA` : '—';
+  return `<div class="list-wcag">
+    <div class="wcag-list-line">
+      <span class="wcag-bg-dot-swatch" style="${bgDotStyle()}"></span>
+      <span class="wcag-list-ratio">${d.ratio.toFixed(1)}:1</span>
+      <span class="wcag-badge ${d.grAA ? 'pass' : 'fail'}">${topLevel}</span>
+    </div>
+  </div>`;
+}
 
 function evalFormula(formula, H, S, B, n, steps) {
   try {
@@ -70,6 +148,7 @@ function generate() {
 }
 
 function renderOutput(swatches, H, S, B, fH, fS, fB) {
+  lastRenderArgs = { swatches, H, S, B, fH, fS, fB };
   const main = document.getElementById('mainOutput');
   main.innerHTML = '';
 
@@ -111,7 +190,9 @@ function renderOutput(swatches, H, S, B, fH, fS, fB) {
       const item = document.createElement('div');
       item.className = 'swatch-strip-item';
       item.style.background = sw.hex;
-      item.innerHTML = `<span class="strip-label">${sw.hex.toUpperCase()}</span>`;
+      const sw_d = wcagData(sw.hex);
+      const sw_lvl = sw_d.txAAA ? 'Tx·AAA' : sw_d.txAA ? 'Tx·AA' : sw_d.grAA ? 'Gr·AA' : '—';
+      item.innerHTML = `<span class="strip-label">${sw.hex.toUpperCase()} · ${sw_d.ratio.toFixed(1)} ${sw_lvl}</span>`;
       item.addEventListener('click', () => copyToClipboard(sw.hex.toUpperCase()));
       strip.appendChild(item);
     });
@@ -129,6 +210,7 @@ function renderOutput(swatches, H, S, B, fH, fS, fB) {
           <div class="card-hsb">H ${Math.round(sw.h)}° S ${sw.s.toFixed(1)}% B ${sw.b.toFixed(1)}%</div>
           <div class="card-step">step ${i}</div>
         </div>
+        ${wcagSectionHtml(sw.hex)}
       `;
       card.addEventListener('click', () => copyToClipboard(sw.hex.toUpperCase()));
       grid.appendChild(card);
@@ -145,6 +227,7 @@ function renderOutput(swatches, H, S, B, fH, fS, fB) {
       <div class="list-col tertiary" style="font-size:15px; letter-spacing:0.08em; text-transform:uppercase;">Hex</div>
       <div class="list-col tertiary" style="font-size:15px; letter-spacing:0.08em; text-transform:uppercase;">HSB</div>
       <div class="list-col tertiary" style="font-size:15px; letter-spacing:0.08em; text-transform:uppercase;">Step</div>
+      <div class="list-col tertiary" style="font-size:15px; letter-spacing:0.08em; text-transform:uppercase;">WCAG</div>
       <div></div>
     `;
     list.appendChild(header);
@@ -156,6 +239,7 @@ function renderOutput(swatches, H, S, B, fH, fS, fB) {
         <div class="list-col primary">${sw.hex.toUpperCase()}</div>
         <div class="list-col secondary">H ${Math.round(sw.h)}° · S ${sw.s.toFixed(1)}% · B ${sw.b.toFixed(1)}%</div>
         <div class="list-col tertiary">n = ${i}</div>
+        ${wcagListCellHtml(sw.hex)}
         <button class="copy-btn" data-hex="${sw.hex.toUpperCase()}">copy</button>
       `;
       row.querySelector('.copy-btn').addEventListener('click', (e) => {
@@ -179,6 +263,15 @@ function renderOutput(swatches, H, S, B, fH, fS, fB) {
     <button class="export-btn" id="exportCSS">Copy CSS vars</button>
     <button class="export-btn" id="exportFigma">Copy for Figma</button>
     <button class="export-btn" id="exportJSON">Copy JSON</button>
+    <div class="wcag-bg-control">
+      <span class="wcag-bg-swatch" style="${bgDotStyle()}"></span>
+      <select id="wcagBgSelect">
+        <option value="white"${contrastBgMode === 'white' ? ' selected' : ''}>White</option>
+        <option value="black"${contrastBgMode === 'black' ? ' selected' : ''}>Black</option>
+        <option value="custom"${contrastBgMode === 'custom' ? ' selected' : ''}>Custom</option>
+      </select>
+      <input type="color" id="wcagBgCustom" value="${contrastBgMode === 'custom' ? contrastBg : '#808080'}"${contrastBgMode !== 'custom' ? ' style="display:none"' : ''}>
+    </div>
   `;
   main.appendChild(exportRow);
 
@@ -197,6 +290,31 @@ function renderOutput(swatches, H, S, B, fH, fS, fB) {
     const obj = {};
     swatches.forEach((s,i) => { obj[`${(i+1)*100}`] = { hex: s.hex.toUpperCase(), h: Math.round(s.h), s: parseFloat(s.s.toFixed(1)), b: parseFloat(s.b.toFixed(1)) }; });
     copyToClipboard(JSON.stringify(obj, null, 2));
+  });
+
+  // Re-render when background changes; state is read from globals so the picker
+  // UI restores correctly after each re-render
+  document.getElementById('wcagBgSelect').addEventListener('change', function () {
+    contrastBgMode = this.value;
+    const customInput = document.getElementById('wcagBgCustom');
+    if (contrastBgMode === 'white') {
+      contrastBg = '#ffffff';
+      customInput.style.display = 'none';
+    } else if (contrastBgMode === 'black') {
+      contrastBg = '#000000';
+      customInput.style.display = 'none';
+    } else {
+      contrastBg = customInput.value;
+      customInput.style.display = '';
+    }
+    const { swatches: s, H: rH, S: rS, B: rB, fH: rfH, fS: rfS, fB: rfB } = lastRenderArgs;
+    renderOutput(s, rH, rS, rB, rfH, rfS, rfB);
+  });
+
+  document.getElementById('wcagBgCustom').addEventListener('input', function () {
+    contrastBg = this.value;
+    const { swatches: s, H: rH, S: rS, B: rB, fH: rfH, fS: rfS, fB: rfB } = lastRenderArgs;
+    renderOutput(s, rH, rS, rB, rfH, rfS, rfB);
   });
 }
 
