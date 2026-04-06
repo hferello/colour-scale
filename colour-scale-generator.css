@@ -105,6 +105,32 @@ aside {
   z-index: 1;
 }
 
+.aside-footer {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+.aside-footer-links {
+  display: flex;
+  gap: 12px;
+}
+
+.aside-footer-links a {
+  color: var(--text-tertiary);
+  transition: color 0.15s;
+  display: flex;
+  align-items: center;
+}
+
+.aside-footer-links a:hover {
+  color: var(--text-secondary);
+}
+
 .field-group { margin-bottom: 24px; }
 .field-group:last-of-type { margin-bottom: 0; }
 
